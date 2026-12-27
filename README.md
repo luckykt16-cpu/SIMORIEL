@@ -1,71 +1,95 @@
 # SIMORIEL
 
-Test AI agents in simulated service scenarios, compare results and replay decisions in 3D.
+**Test AI agents against simulated service failures, compare their decisions and replay what happened in 3D.**
 
-For a fresh checkout, follow the [installation guide](RELEASE.md).
+[![Regression checks](https://github.com/luckykt16-cpu/SIMORIEL/actions/workflows/regression.yml/badge.svg)](https://github.com/luckykt16-cpu/SIMORIEL/actions/workflows/regression.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-245578)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-31745c)
+![Local beta](https://img.shields.io/badge/status-local%20beta-126a79)
 
-Start with [SIMORIEL 4.0](SIMORIEL-4.md) for Reliability Lab and pilot setup.
+[Quick start](#quick-start) · [First experiment](#first-experiment) · [Architecture](#architecture) · [Regression tests](#regression-tests)
 
-See [SIMORIEL 3.0](SIMORIEL-3.md) for the conversation sandbox and agent connectors.
+A customer asks to cancel an order. The service times out. Should the agent retry, escalate or tell the customer the cancellation succeeded? SIMORIEL lets you inspect the agent’s response alongside the simulated order and transaction history. You can catch a confident answer that disagrees with the underlying record.
 
-See [SIMORIEL 2.0](SIMORIEL-2.md) for Model Arena, semantic search, policy review and regression tests.
+![Atlas sign-in screen with a rotating globe and animated network routes](docs/atlas.gif)
 
-# SIMORIEL • Agent simulation beta
+## First experiment
 
-Start with [RELEASE.md](RELEASE.md) for installation, Studio, accounts, AI and replay. The following sections describe the retail Command Center.
+1. In **Studio**, choose **Travel**, eight cases and seed **42**. Set the timeout probability to zero and run a trial with a built-in agent.
+2. Raise the timeout probability to **40%**. Run again with the same seed and agent.
+3. Compare the pass rates in **Results**. Select a case and check the service record before deciding whether the agent handled the interruption correctly.
+4. Open **3D replay**, press **Play** and select a desk to inspect a recorded decision.
 
-Create a project, click Run and select Mixed inbox. Run Local ML and ML + reviewer with identical settings. Under Compare, green means correct and coral means failed. Open Failures and click a colored square to replay the corresponding customer. History shows the latest 20 saved runs. Export JSON before deleting a project, which deletes its history. Older Stage 2 runs only have the original event data. Project goals are notes.
+| Configure a trial | Inspect recorded decisions |
+| --- | --- |
+| [![Studio scenario builder showing the workflow and trial settings](docs/studio.png)](docs/studio.png) | [![Studio 3D replay with service desks and playback controls](docs/replay.png)](docs/replay.png) |
 
-## What the sandbox models
+The seed helps reproduce synthetic inputs. Language model responses can still vary. The replay visualizes recorded events on a compressed timeline.
 
-Each run starts fresh with one charged order per customer and a catalog of four products stocked with N units each for N customers. An order reserves one unit. Simulated transfers restore stock only once per order. Inspect final orders, customers, charges, transfers, inventory and synthetic email replies from the result tabs. The clock advances in virtual seconds. No real payment or email is sent.
+## Quick start
 
-Refunds lose confirmations after settlement. Outages fail before settlement. Mixed inbox adds tracking, cancellation and expired returns to the lost confirmation scenario. Timeout is a probability per attempted initial payment. Change the seed to resample. The ledger is immediately consistent. This model does not simulate distributed settlement races.
+Use Python 3.12, Node.js 22 and npm. The build uses a POSIX shell such as Bash. Built-in agents run without paid APIs or model downloads.
 
-The two baseline policies always request a return. Local ML uses a small naive Bayes intent classifier trained on bundled phrases plus a return window rule. The team adds a separate deterministic reviewer before the gateway, with ledger verification on timeout. Inspect Request and Review in replay for the proposed and reviewed actions. The evaluator knows the synthetic intent and independently checks the expected action, authorized amount, duplicate transfers and overpayment. One ticket may violate multiple checks. Latency is simulated, not model runtime. Scores on these templates do not predict real deployment performance.
-
-## Python SDK and regression checks
-
-From the extracted folder after installing requirements, run the following.
-
-```python
-from simoriel_sdk import evaluate
-
-def my_agent(ticket):
-    # Available inputs are message, age in days, state, product and amount.
-    return "track" if "parcel" in ticket["message"] else "deny"
-
-report = evaluate(my_agent, policy="verify", mode="mixed", customers=50)
-print(report["result"]["violations"])
+```bash
+git clone https://github.com/luckykt16-cpu/SIMORIEL.git
+cd SIMORIEL
+npm ci
+npm run build
+python setup_simoriel.py
 ```
 
-Callbacks run in your Python process and must be trusted. Return one of return, cancel, track or deny. Policy still controls timeout handling and team review. To try a local language model, install Ollama and a local model separately, then pass --ollama with its installed name and start with --customers 1. The optional adapter uses localhost port 11434, one call per case and a 30 second timeout per call. No model download is required for the dashboard.
+Open [SIMORIEL on localhost](http://127.0.0.1:8765/welcome.html) and create an account. The installer creates a Python virtual environment and starts the local server. Use a WebGL 2 browser for 3D replay.
 
-```sh
-python -m unittest test_engine
-python simoriel_sdk.py --mode mixed --policy team --seed 42 --max-failures 7 > report.json
+**Workspace ownership.** To administer the original workspace, expand **Link existing workspace** and enter the one-time code from the server’s `owner-code.txt`. Keep that file private. Other accounts start with separate project databases.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Command Center · Studio · Sandbox"] --> API["FastAPI · sessions and workspace selection"]
+    API --> Engine["Python simulation and evaluation"]
+    Engine --> Local["Built-in policies"]
+    Engine --> Models["Optional Ollama or REST agents"]
+    Engine --> Records["Case results and event traces"]
+    Records --> DB[("SQLite")]
+    Records --> View["Reports and Three.js replay"]
+    SDK["Python SDK · GitHub Actions"] --> Engine
 ```
 
-The CLI exits 1 when more tickets fail than allowed. The default tolerance is zero. Reports contain synthetic data. The API schema is available at /openapi.json.
-## Start from the extracted folder
+| Component | Implementation |
+| --- | --- |
+| User interface | Next.js, React and TypeScript for the Command Center, JavaScript and Three.js for interactive simulation views |
+| Simulation | Python models synthetic orders, inventories, service requests, timeouts and review policies |
+| Agent evaluation | Compare built-in policies, supply a trusted Python callback or connect an installed Ollama model or REST agent |
+| Application server | FastAPI and Uvicorn serve the exported frontend and API. SQLite stores accounts, projects and run history |
+| Access control | Salted scrypt password hashes, login throttling and eight-hour server sessions |
 
-Use Python 3.11 or 3.12. The compiled Next.js dashboard is included.
+## Regression tests
 
-```sh
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m uvicorn server:app --host 127.0.0.1 --port 8765
+The [GitHub Actions workflow](.github/workflows/regression.yml) runs the engine and Studio tests on pushes and pull requests, then checks a synthetic retail workload. Run these commands in an environment with the Python requirements installed.
+
+```bash
+python -m unittest test_engine test_studio
+python simoriel_sdk.py --max-failures 7 > report.json
 ```
 
-On Windows use `.venv\Scripts\activate` instead of the source command. Visit http://127.0.0.1:8765 and click New project. Stop with Ctrl+C. After dependency installation the app runs offline. Back up projects.sqlite with the server stopped. Keep local mode on localhost. Account mode is optional.
+| Sample run | Result |
+| --- | --- |
+| Team policy, mixed inbox, seed 42 | 100 simulated customers |
+| Timeouts recorded | 10 |
+| Failed cases | 7 wrong decisions |
+| Exit status | 0, within the seven-failure limit |
 
-## Development
+The command exits with status 1 if failures exceed the limit. A passing run can still contain incorrect decisions. The figures above describe the built-in policy on one synthetic workload.
 
-After changing pages or style.css, use Node 22+, run npm ci then npm run build and restart the server. For integration tests install Python playwright and system Chromium at /usr/bin/chromium and run python check.py from this directory. This uses a temporary database on port 8231 and writes a screenshot in the parent folder.
+## Scope and data handling
 
-## Helix Command Center
+SIMORIEL is a local beta. Use synthetic data and keep the server private. Registration is open to anyone who can reach it. Email ownership verification and password recovery are unavailable. SQLite stores scenario inputs and results in plaintext. External agents may receive scenario data, so connect only trusted endpoints.
 
-Use Live monitor to choose a project and start a paced simulation. The dashboard Run button still executes a batch immediately. Both use the same engine. Click graph nodes to see recent actions, hover over chart bars for counts and use the expand control to hide navigation. Agent selection and settings use the four built-in policies. Search projects, agents by run policy or run numbers with Ctrl+K.
+## Guides
 
-A live run uses an NDJSON response from POST /api/projects/{id}/live. Run a single Uvicorn worker and disable reverse proxy response buffering. Pause, resume, speed and stop use POST /api/live/{token}/{command}. Switching tabs within the dashboard keeps a session running. Closing or reloading the page disconnects it. Sessions expire after approximately 14 minutes including pauses. Completed runs are stored in SQLite. Live financial metrics count resolved cases. Graph counts show events, and the Helix core is decorative. Use the success rate only for comparing tests with similar input distributions.
+- [Installation, Studio and replay](RELEASE.md)
+- [Retail scenarios and custom Python agents](docs/retail.md)
+- [Model Arena and policy review](SIMORIEL-2.md)
+- [Conversation sandbox and connectors](SIMORIEL-3.md)
+- [Reliability Lab and scheduled checks](SIMORIEL-4.md)

@@ -1,13 +1,13 @@
 # SIMORIEL 4.0 · Local reliability pilot
 
-Run from the extracted project with Python 3.12. The compiled frontend is included.
+Use Python 3.12. For a Git checkout, run `npm ci` and `npm run build` before starting the server.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m uvicorn server:app --host 127.0.0.1 --port 3000
 ```
 
-Open [Reliability Lab](http://127.0.0.1:3000/studio/reliability.html). The local mode grants administrator permissions to everyone who can reach the app. Keep it private. No paid services are required. The download excludes databases, sessions and model weights. The two pilot reports and raw traces are included under pilot-evidence. The offline app starts with empty history.
+Open [Reliability Lab](http://127.0.0.1:3000/studio/reliability.html) after signing in. Use the one-time owner code for administrator access as described in the [quick start](README.md#quick-start). Keep the server private.
 
 ## Run a comparison
 

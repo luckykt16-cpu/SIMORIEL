@@ -1,13 +1,13 @@
 # SIMORIEL 3.0 conversation sandbox
 
-From the extracted directory, install dependencies in a Python 3.12 environment and launch the application.
+For a Git checkout, run `npm ci` and `npm run build` first. From the extracted directory, install dependencies in a Python 3.12 environment and launch the application.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m uvicorn server:app --host 127.0.0.1 --port 3000
 ```
 
-Open [Sandbox](http://127.0.0.1:3000/studio/sandbox.html). Built-in agents require no credentials, GPUs or model downloads. A compiled interface is included. For local Ollama and semantic search see SIMORIEL-2.md.
+Open [Sandbox](http://127.0.0.1:3000/studio/sandbox.html). Built-in agents require no credentials, GPUs or model downloads. For local Ollama and semantic search see SIMORIEL-2.md.
 
 ## First experiment
 

@@ -4,13 +4,13 @@ SIMORIEL tests proposed actions against business constraints with simulated stat
 
 ## Start
 
-From the extracted project folder, install the dependencies in requirements.txt into a Python 3.12 environment. Run this command and open [Model Arena](http://127.0.0.1:3000/studio/assurance.html).
+For a Git checkout, run `npm ci` and `npm run build` first. From the extracted project folder, install the dependencies in requirements.txt into a Python 3.12 environment. Run this command and open [Model Arena](http://127.0.0.1:3000/studio/assurance.html).
 
 ```sh
 python -m uvicorn server:app --host 127.0.0.1 --port 3000
 ```
 
-The bundle includes the compiled UI and source. The portable data and models are separate. No customer database, saved session or model weights are bundled. For local model testing install Ollama and run these commands once on the host. Make sure the loopback API at port 11434 is available. Models require disk space and local compute.
+The portable data and models are separate. No customer database, saved session or model weights are bundled. For local model testing install Ollama and run these commands once on the host. Make sure the loopback API at port 11434 is available. Models require disk space and local compute.
 
 ```sh
 ollama pull qwen2.5:0.5b
