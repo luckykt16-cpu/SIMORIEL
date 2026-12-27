@@ -1,0 +1,21 @@
+@app.post("/api/projects/{key}/runs")
+def run(key: int, scenario: Scenario):
+    result = simulate(scenario)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        try:
+            conn.execute("INSERT INTO runs(project,config,result) VALUES(?,?,?)",
+                         (key, scenario.model_dump_json(), json.dumps(result)))
+        except sqlite3.IntegrityError:
+            raise HTTPException(404, "Unknown project")
+    return {"ok": True}
+
+
+@app.get("/api/projects/{key}/runs")
+def history(key: int):
+    with closing(sqlite3.connect(db)) as conn:
+        return [dict(id=i, created=t, config=json.loads(c), result=json.loads(r))
+                for i,t,c,r in conn.execute(
+                    "SELECT id,created,config,result FROM runs WHERE project=? ORDER BY id DESC LIMIT 20",(key,))]
+
+

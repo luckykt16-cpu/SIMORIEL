@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect an agent</title><link rel="stylesheet" href="sandbox.css">
+<header><a class="logo" href="/">◈ SIMORIEL</a><a href="sandbox.html">Back to sandbox</a></header>
+<main><article><small>DEVELOPER GUIDE</small><h1>Connect a test agent</h1>
+<p>Run these commands in the extracted project directory. Use an isolated test agent with no real write permissions. A connected service may retain messages, trigger tools or incur charges. SIMORIEL only controls its own simulation ledger.</p>
+<h2>1. Start a local agent</h2>
+<pre>python agent_bridge.py</pre>
+<p>The included sample listens on 127.0.0.1:8811. To replace it with your own Python function, call serve(my_function) from agent_bridge. For LangChain use serve(langchain(runnable)). For CrewAI use serve(crewai(crew)). Use a test runnable or crew that accepts the full packet and returns a decision object.</p>
+<h2>2. Register the endpoint</h2>
+<p>In a second terminal, set the server configuration and start the application. Only server operators can add destinations. The browser receives display names only.</p>
+<pre>export SIMORIEL_AGENTS='{"Support":{"type":"rest","url":"http://127.0.0.1:8811/chat"}}'
+python -m uvicorn server:app --port 3000</pre>
+<p>For OpenAI-compatible test servers use type "openai", set "url" to the full chat completions URL, and set "model" to the server’s model name. To use authentication supply "key_env" with the name of an environment variable that contains a test bearer token. Do not place secrets in URLs, prompts or replies. All configured connectors are shared by the users of that server.</p>
+<h2>3. Check the response format</h2>
+<p>REST endpoints receive a JSON POST containing simulation, policy, facts, history and customer. Return one decision per turn. Keep replies under 1,200 characters and confidence between zero and one.</p>
+<pre>{"action":"ask","reply":"Please provide the reference.","confidence":0.95}</pre>
+<p>Allowed actions are ask, approve, decline, escalate and confirm. Use an OpenAI-compatible server supporting JSON object responses, or select an installed Ollama model directly.</p>
+<h2>JavaScript example</h2>
+<pre>import {serve} from './agent_bridge.mjs'
+serve(async packet =&gt; ({
+  action: packet.facts.reference ? 'escalate' : 'ask',
+  reply: packet.facts.reference ? 'I need a reviewer.' : 'What is your reference?',
+  confidence: 0.8
+}))</pre>
+<p>Run the file with Node.js. Register the JavaScript endpoint at http://127.0.0.1:8812/chat.</p></article></main></html>

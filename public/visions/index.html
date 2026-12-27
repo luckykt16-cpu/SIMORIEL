@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMORIEL • Performance atlas</title><link rel="stylesheet" href="/visions/design.css">
+<header><a href="/" class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><ellipse rx="16" ry="7" cx="18" cy="18" transform="rotate(45 18 18)"/><ellipse rx="16" ry="7" cx="18" cy="18" transform="rotate(-45 18 18)"/><circle cx="18" cy="18" r="2"/></svg>SIMORIEL</a><nav id="nav"></nav><a href="/command.html">Command Center</a><a href="/studio/reliability.html">Reliability Lab</a><a href="/studio/sandbox.html">Sandbox</a><a href="/studio/assurance.html">Model Arena</a><a href="/studio/index.html">Studio ↗</a></header>
+<main>
+<div class="head"><div><small id="eyebrow"></small><h1 id="name"></h1></div><div class="choose"><small>Saved run</small><select id="runs" aria-label="Saved run"></select></div></div>
+<div class="layout">
+<section id="world"><div id="stage"></div>
+<div class="hud"><small id="scene"></small><button id="expand" aria-label="Expand scene">⛶</button></div>
+<div class="legend" id="legend"></div><div class="tools"><button id="reset" title="Reset camera">↺</button><button id="zoom" title="Zoom in">＋</button><button id="out" title="Zoom out">−</button></div>
+<div id="player"><button id="play">Ⅱ</button><time id="timestamp"></time><input id="seek" type="range" min="0" step=".1" aria-label="Replay time"><select id="speed" aria-label="Playback speed"><option>1×</option><option selected>2×</option><option>4×</option><option>8×</option></select></div></section>
+<section id="stats"></section>
+<section id="chart"><div class="title"><b>Event volume</b><small id="total"></small></div><div id="bars"></div><div class="title"><time>0s</time><time id="hover">Select a bar to seek</time><time id="end"></time></div></section>
+<section id="log"><div class="title"><b>Trace replay</b><small id="signal"></small></div><div id="feed"></div></section>
+<section id="agents"><div class="title"><b>Processing stages</b><small>Events</small></div><div id="counts"></div></section>
+</div><footer><span id="description"></span><a href="/command.html">Return to Command Center →</a></footer>
+</main>
+<script type="module" src="/visions/app.js"></script></html>

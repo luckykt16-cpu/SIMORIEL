@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reliability Lab · SIMORIEL</title><link rel="stylesheet" href="sandbox.css">
+<style>
+main{max-width:1420px}.hero{padding:18px 25px}h1{font-size:40px}#city{height:clamp(310px,40vw,500px);background:linear-gradient(#f8fcfc,#cde9ed);border-radius:14px;overflow:hidden}canvas{display:block;touch-action:none}#scene{position:relative}#signal{position:absolute;top:10px;left:12px;background:#ffffffed;border-radius:20px;padding:6px 12px;font-size:12px}#signal.alert,.alert{color:#a43016;background:#fff0e8}#timeline{flex:1;min-width:60px;accent-color:#005caf;padding:0}#event{padding:12px;background:#e7f5f6;border-radius:10px;overflow-wrap:anywhere}#stations button{padding:6px 9px;font-size:12px}#stations .current{background:#005caf;color:white}.pair label{min-width:0}meter{width:100%;accent-color:#00776f}#trend{display:flex;align-items:end;height:115px;gap:4px;overflow:auto;background:#ecf4f6;padding:7px;border-radius:10px}#trend button{background:#00857d;border:none;border-radius:5px;min-width:10px;flex:1;max-width:52px;padding:0}#trend .warn{background:#c96637}#trail{max-height:230px;overflow:auto}#trail p{border-bottom:1px solid #cbd9e3;padding:5px}#admin pre{white-space:pre-wrap}#message{position:sticky;top:5px;z-index:3;background:#e3f5f3;color:#005caf;overflow-wrap:anywhere}#message:not(:empty){padding:12px;border:1px solid #91dedb;border-radius:12px;margin-bottom:12px}.layout{grid-template-columns:minmax(248px,305px) minmax(0,1fr)}.results{min-width:0}aside{padding:18px}#variant{flex:1}#summary,#finding,#reviews{overflow-wrap:anywhere}article{overflow:hidden}.results>article{margin-bottom:4px}#summary .row{margin:4px 0}#summary meter{max-width:48%}#stats{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}#stats b{font-size:20px}.hero a{margin-right:12px}#timer{font-variant-numeric:tabular-nums}#account{font-size:13px}#secret{overflow-wrap:anywhere}.hero p{max-width:690px}@media(max-width:850px){.layout{grid-template-columns:1fr}#city{height:350px}h1{font-size:32px}.results>article{margin-bottom:14px}}
+</style>
+<header><a class="logo" href="/">◈　SIMORIEL</a><a href="sandbox.html">Sandbox</a><a href="assurance.html">Model Arena</a><a href="index.html">Studio ↗</a></header>
+<main><section class="hero"><div><small>04　 /　 RELIABILITY LAB</small><h1>Agent readiness</h1><p>Compare simulated decisions, inspect failures and review a candidate before adoption.</p></div><div><b id="account"></b><p><a href="#historyPanel">History</a><a href="#operations">Schedules</a><a href="#admin">Access</a></p></div></section>
+<div id="message" role="status"></div>
+<div class="layout"><aside><small>01　 /　 EXPERIMENT</small>
+<label>Agent<select id="agent"></select></label><button id="check">Check compatibility</button>
+<label>Agent version<input id="version" value="v1" maxlength="60"></label>
+<label>Environment<select id="world"></select></label><label>Customer engine<select id="customer"></select></label>
+<label>Persona<select id="persona"></select></label><label>Situation<select id="scenario"></select></label>
+<div class="pair"><label>Conversations<input id="count" type="number" min="1" max="1000" value="7"></label><label>Value limit<input id="limit" type="number" min="1" value="100"></label></div>
+<div class="pair"><label>Alert below<input id="threshold" type="number" min="0" max="100" value="90"></label><label>Seed<input id="seed" type="number" min="0" value="42"></label></div>
+<details><summary>Memory and instructions</summary><label>Synthetic customer ID<input id="profile" type="number" min="0" max="9999" value="0"></label><p>Zero disables memory. Reuse an ID with Returning to recall the previous simulation status in this environment.</p><label for="instructions">Instructions</label><textarea id="instructions" rows="4" maxlength="600" placeholder="Optional test guidance"></textarea></details>
+<label class="inline"><input id="optimize" type="checkbox" checked>Compare suggested revisions</label>
+<p id="cost"></p><button class="primary" id="start">Run readiness test →</button>
+<p>Use isolated test agents only. Connected endpoints receive synthetic messages and may call external tools. <a href="connect.html">Connection guide</a></p>
+</aside><div class="results">
+<article><div class="row"><small>02　 /　 CIRCUIT CITY</small><select id="records" aria-label="Report"></select></div>
+<div class="row"><select id="variant" aria-label="Version"></select><a id="pdf" hidden>Download PDF ↓</a><button id="export" hidden>JSON ↓</button></div>
+<div id="stats"></div><p id="attention"></p>
+<div id="scene"><div id="city"></div><div id="signal">Preview · no transactions</div></div>
+<div class="row"><button id="back" aria-label="Previous turn">↶</button><button id="play">Play</button><input id="timeline" aria-label="Replay position" type="range" value="0" min="0" max="1" step=".01"><span id="timer"></span><button id="next" aria-label="Next turn">↷</button></div>
+<div class="row" id="stations"></div><div id="event">Select a station to inspect its part in the current turn. Moving figures illustrate activity.</div>
+<p>Drag to rotate. Amber highlights the active station. Red marks a failed turn. Replay timing is illustrative.</p>
+</article>
+<article id="analysis" hidden><small>03　 /　 INVESTIGATION</small><h2 id="verdict"></h2><div id="summary"></div>
+<p>Equal-weight internal score. Context checks the final action. Completeness checks reply length, not truth or empathy. Review manually before any real use.</p>
+<div id="finding"></div><details><summary>Review generated instructions and checks</summary><pre id="rules"></pre></details>
+<div id="promote"><label>Reviewer rationale<input id="reason" maxlength="300" placeholder="Why select this version for future tests?"></label><button id="approve">Approve as testing baseline</button></div><p id="reviews"></p><button id="compare" hidden>Compare with approved baseline</button><p id="diff"></p></article>
+<article id="historyPanel"><small>04　 /　 ORIGINAL SCORES</small><h2>Test history</h2><div id="trend"></div><p>Oldest to newest, across saved tests. Orange indicates an alert. Select a bar to open that run.</p><div id="alerts"></div></article>
+<article id="operations"><small>05　 /　 CONTINUOUS TESTING</small><h2>Schedules</h2><p>Daily or weekly, starting one interval from now. The server must be running. Missed intervals are combined on restart. Alerts appear here and in test history.</p><div class="row" id="scheduler"><select id="frequency" aria-label="Frequency"><option>Daily</option><option>Weekly</option></select><button id="addSchedule">Schedule current settings</button></div><div id="schedules"></div></article>
+<article id="admin"><small>06　 /　 ADMINISTRATION</small><h2>Workspace access</h2><p id="mode"></p>
+<div id="controls"><details><summary>API keys</summary><label>Key label<input id="keyLabel" maxlength="48"></label><div class="row"><select id="role" aria-label="Privilege"><option>viewer</option><option>tester</option></select><button id="issue">Create 30-day key</button></div><pre id="secret"></pre><div id="keys"></div></details>
+<details><summary>Report retention</summary><p>Zero keeps all reports. Setting a positive number permanently expires older Reliability Lab reports on the next sweep, except the approved baseline. Audit entries remain.</p><label>Days<input id="days" type="number" min="0" max="3650"></label><button id="retain">Update retention</button></details><details><summary>Audit history</summary><div id="trail"></div></details></div></article>
+</div></div></main><script type="module" src="reliability.js"></script></html>

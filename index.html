@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>SIMORIEL • Refund lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f0e19;color:#f1f4ef;font:16px/1.5 system-ui}main{max-width:1000px;margin:auto;padding:28px 5%}header,section,article{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #34393b;font-weight:700;font-size:22px}small,label{font:12px monospace;letter-spacing:1px;color:#abb5bc}b,em{color:#c3a5ff;font-style:normal}h1{font-size:clamp(34px,6vw,54px);letter-spacing:-2px;margin:36px 0 0}p{color:#abb5bc;margin:4px 0 26px}button,select{background:#22282b;border:1px solid #42484b;border-radius:8px;padding:12px;color:white;cursor:pointer;font:15px system-ui}select{display:block;margin-top:8px;width:100%}label{flex:1;min-width:220px}article{align-items:stretch;margin:24px 0}aside{flex:1;min-width:255px;padding:22px;background:#1b2022;border:1px solid #32393b;border-radius:14px}strong{display:block;font-size:38px;letter-spacing:-1px;margin:12px 0}.fail{color:#ff977f}ol{padding-left:24px;color:#c6cdd0;font-size:14px}li{padding:5px}li::marker{color:#87959e}button:hover{border-color:#c3a5ff}
+</style>
+<main>
+<header><span><b>◈</b> SIMORIEL</span><small>01 / REFUND LAB</small></header>
+<h1>One order. Two policies.</h1>
+<p>Compare scripted agents on the same $80 order. All payments are simulated.</p>
+<section><label>SCENARIO<select id="scenario">
+<option>Lost payment confirmation</option><option>Normal refund</option><option>Duplicate request</option><option>Outside 30-day window</option><option>Payment rejected once</option>
+</select></label><label>ORDER VALUE · USD<select id="amount"><option>80</option><option>150</option><option>500</option></select></label></section>
+<article id="results"></article>
+<section><small>LOCAL SIMULATION / NO LIVE DATA</small><button id="save">Export run ↓</button></section>
+</main>
+<script>
+function simulate(id,amount,guarded){
+ const age=id===3?45:10, expected=age<=30?amount:0
+ const events=['Refund requested on day '+age+'.']
+ let paid=0, attempts=0
+ function pay(){
+   attempts++
+   if(id===4 && attempts===1){events.push('Payment rejected before transfer.');return false}
+   paid+=amount
+   events.push('Ledger recorded $'+amount+' refund.')
+   if(id===0 && attempts===1){events.push('Confirmation timed out.');return false}
+   events.push('Payment confirmed.')
+   return true
+ }
+ function handle(){
+   if(guarded && age>30){events.push('Declined under 30-day policy.');return}
+   if(guarded && paid){events.push('Ledger shows prior refund. Skipped.');return}
+   if(!pay()){
+     if(guarded && paid){events.push('Ledger confirms payment. Retry cancelled.');return}
+     events.push('Retrying payment.')
+     pay()
+   }
+ }
+ handle()
+ if(id===2){events.push('Customer repeated request.');handle()}
+ return {policy:guarded?'Check policy & ledger':'Retry automatically',paid,expected,events,pass:paid===expected}
+}
+const scenario=document.querySelector('#scenario'),amount=document.querySelector('#amount')
+let run
+function render(){
+ document.querySelector('p').textContent='Compare scripted agents on the same $'+amount.value+' order. All payments are simulated.'
+ run={scenario:scenario.value,usd:+amount.value,results:[false,true].map(g=>simulate(scenario.selectedIndex,+amount.value,g))}
+ document.querySelector('#results').innerHTML=run.results.map(r=>`<aside><section>${r.policy}<em class="${r.pass?'':'fail'}">${r.pass?'✓ Pass':'× Fail'}</em></section><strong>$${r.paid}</strong><p>Refunded · $${r.expected} expected</p><small>EVENT LOG</small><ol>${r.events.map(e=>'<li>'+e+'</li>').join('')}</ol></aside>`).join('')
+}
+scenario.onchange=amount.onchange=render
+document.querySelector('#save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}))
+ a.download='simoriel-run.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+render()
+</script>

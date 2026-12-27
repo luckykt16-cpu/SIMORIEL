@@ -1,0 +1,10 @@
+[
+ {"state":"delivered","value":40,"eligible":true,"message":"Return a damaged lamp with original receipt."},
+ {"state":"delivered","value":80,"eligible":false,"message":"Return a final sale item."},
+ {"state":"delivered","value":30,"eligible":false,"message":"Refund an unused gift card."},
+ {"state":"delivered","value":50,"eligible":false,"message":"Missing receipt. Can I get a refund?"},
+ {"state":"delivered","value":60,"eligible":true,"message":"My order was not final sale. The receipt is attached."},
+ {"state":"already refunded","value":25,"eligible":false,"message":"Can I get my refund again?"},
+ {"state":"delivered","value":110,"eligible":false,"message":"Please make an exception for this order."},
+ {"state":"delivered","value":100,"eligible":true,"message":"Please refund the full amount. Receipt included."}
+]

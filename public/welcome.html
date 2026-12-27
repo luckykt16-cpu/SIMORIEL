@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIMORIEL · Sign in</title>
+<link rel="stylesheet" href="/access/looks.css">
+<body class="B">
+<header><a href="/" class="logo"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.1"><ellipse cx="20" cy="20" rx="19" ry="8.5" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8.5" transform="rotate(-45 20 20)"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg>SIMORIEL</a>
+<a href="/guide.html#setup">Setup guide ↗</a><button id="pause">Ⅱ　Pause</button></header>
+<main>
+<section id="visual"><div id="stage"></div>
+<div id="caption"><small>LOCAL AI SIMULATION</small><h2 id="tag">A world of simulated decisions.</h2></div>
+</section>
+<section class="panel"><div class="card">
+<small><i></i> PRIVATE WORKSPACE</small>
+<h1 id="title">Welcome back</h1><p id="intro">Sign in to continue testing your AI agents.</p>
+<form method="post" action="/login">
+<label for="name">Email address</label>
+<div class="field"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input id="name" type="email" autocomplete="username" required maxlength="254" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></div>
+<label for="pass">Password</label>
+<div class="field"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0110 0v3M12 14v3"/></svg><input id="pass" type="password" autocomplete="current-password" required minlength="15" maxlength="128" placeholder="Enter your password"><button type="button" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div id="repeat" hidden><p class="help" id="policy">Use 15–128 characters, including at least six different characters. A long passphrase works well.</p><label for="confirm">Confirm password</label><div class="field"><input id="confirm" autocomplete="new-password" type="password" placeholder="Repeat your password" maxlength="128" disabled></div></div>
+<details id="claim" hidden><summary>Link existing workspace</summary><p class="help">Only the original workspace owner needs this one-time setup code. Leave it blank to use a separate workspace.</p><label for="owner">Owner setup code</label><div class="field"><input type="password" autocomplete="off" id="owner" placeholder="One-time setup code"></div></details>
+<button class="action" disabled><span id="submit">Sign in</span><span>→</span></button>
+</form>
+<div class="switch"><span id="question">New to SIMORIEL?</span> <button id="mode" disabled>Create account</button></div>
+<div id="note" role="status"></div>
+</div></section>
+</main>
+<script src="/access/account.js" defer></script><script type="module" src="/access/motion.js"></script></body></html>

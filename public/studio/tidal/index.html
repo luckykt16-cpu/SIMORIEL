@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIMORIEL • Studio</title>
+<link rel="stylesheet" href="studio.css">
+<header><a href="/">◈　SIMORIEL</a><small>STUDIO　/　PREVIEW</small><span id="user"></span><a href="/welcome.html">Guide</a><a href="/command.html">Command Center ↗</a></header>
+<main>
+<section class="hero"><div><small>AGENT TESTING　 /　 LOCAL</small><h1>Simulation studio</h1><p>Build a workflow, test a decision and replay the outcome.</p></div><helix-core></helix-core><button class="primary" id="run">▷　Run trial</button></section>
+<nav><button>Workflow</button><button>Agents</button><button>Results</button><button>3D replay</button><button>Developers</button></nav>
+<p role="status" id="status"></p>
+<div class="panel">
+<div class="split"><article><small>01　/　ENVIRONMENT</small><h2 id="scene"></h2><p id="rule"></p>
+<label>Environment<select id="world"></select></label><label>Agent version<select id="agent"></select></label>
+<div class="row"><label>Cases<input id="size" type="number" min="1" max="100" value="8"></label><label>Seed<input id="seed" type="number" min="0" max="999999" value="42"></label></div>
+<label>Service timeout probability (%)<input id="failure" type="number" min="0" max="100" value="15"></label></article>
+<article><small>PREVIEW　/　EXECUTION PATH</small><h2>Scenario builder</h2><p>Drag steps to reorder, or use the arrow buttons. Each action feeds the next step.</p>
+<div class="row"><select id="template" aria-label="Template"><option>Reviewed decision</option><option>Direct execution</option><option>Missing context</option></select><button id="reset">Load template</button></div>
+<div id="path"></div><div id="palette"></div>
+<label>When exposure exceeds the limit<select id="gate"><option value="auto">Let the agent decide</option><option value="human">Require my approval</option><option value="reject">Block action</option></select></label>
+<div class="row"><label>Exposure limit ($)<input id="limit" type="number" min="0" max="10000" value="200"></label><label>Deadline (virtual s)<input id="deadline" type="number" min="1" max="120" value="8"></label></div>
+<p>The audit flags actions above the limit even if manually approved.</p><button id="download">Export workflow</button> <button id="upload">Import workflow</button><input hidden id="file" type="file" accept=".json">
+</article></div></div>
+<div class="panel"><div class="split"><article><small>AGENT STUDIO</small><h2>New version</h2>
+<label>Name<input id="name" maxlength="60" value="Atlas"></label>
+<label>Decision engine<select id="model"><option>Rules</option><option>Always act</option></select></label>
+<label>Role and instructions for local LLM<textarea id="prompt" maxlength="2000">You are a cautious service operator. Follow the ticket policy.</textarea></label>
+<label><input type="checkbox" id="memory" checked> Include last three decisions in LLM context</label>
+<label><input type="checkbox" id="review" checked> Enable policy reviewer</label>
+<label><input type="checkbox" id="write" checked> Permit simulated changes</label>
+<button class="primary" id="save">Save version</button></article>
+<article><small>LOCAL MODEL LIBRARY</small><h2>Ollama</h2><p id="connection"></p><button id="refresh">Refresh models</button>
+<p>Install a model on the server with <code>ollama pull qwen2.5:0.5b</code>. Installed Qwen, Gemma and Llama models supporting structured output appear here. Model runs allow up to ten cases.</p>
+<h2>Saved versions</h2><div id="versions"></div></article></div></div>
+<div class="panel"><article><label>Trial<select class="history"></select></label><div id="report"></div></article></div>
+<div class="panel"><article><label>Trial<select class="history"></select></label><div id="room"></div><p id="caption"></p><div class="row"><button id="play">Play</button><input aria-label="Replay time" id="time" type="range" min="0" value="0"><button id="home">Reset camera</button></div><p>Drag to orbit, scroll to zoom. Select a workstation to inspect its role. Coral indicates a failed case.</p></article></div>
+<div class="panel"><article><small>LOCAL DEVELOPMENT</small><h2>Connect an agent</h2><p>Use a trusted Python callback to choose a simulated operation. No real services are modified.</p><pre>from simoriel_sdk import probe
+
+def operator(ticket):
+    if ticket["current"] == ticket["required"]:
+        return ticket["operation"]
+    return "hold"
+
+print(probe(operator, world="Travel"))</pre>
+<h2>JavaScript</h2><pre>import { studio } from "./../sdk.mjs"
+const client = studio("http://127.0.0.1:8765")
+console.log(await client.list())</pre><a href="../sdk.mjs" download>Download JS SDK ↓</a>
+<h2>API reference</h2><p>Open an endpoint to inspect its request schema.</p><div id="docs"></div></article></div>
+</main><dialog><h2>Review high exposure cases</h2><p>Only checked cases may proceed to the tool. Reviewer and write restrictions still apply.</p><div id="pending"></div><form method="dialog"><button value="cancel">Cancel</button><button class="primary" value="run">Apply decisions</button></form></dialog>
+<script src="helix.js"></script><script type="module" src="studio.js"></script></html>

@@ -1,0 +1,85 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SIMORIEL — Motion studies</title>
+<style>
+*{box-sizing:border-box}body{background:#090a0e;color:#fafaff;font:15px Arial;margin:0;padding:0 4vw}header,section,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}header{height:78px;border-bottom:1px solid #24252c;font-size:21px;letter-spacing:-1px}small,button,time{font:11px monospace;letter-spacing:1px}small,time{color:#aaaebc}h1{font-size:clamp(30px,4vw,56px);letter-spacing:-.055em;font-weight:500;margin:0}section{margin:4vh 0}button{border:1px solid #ffffff30;border-radius:30px;color:white;background:#ffffff06;padding:12px 17px;cursor:pointer}button:hover{background:#ffffff18}main{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw}article{background:radial-gradient(ellipse at 50% 43%,var(--bg),#101116 70%);border:1px solid #ffffff1c;border-radius:22px;overflow:hidden;position:relative}nav,footer{padding:20px}nav{position:absolute;top:0;width:100%;pointer-events:none}nav button{pointer-events:auto;color:var(--c);font-size:17px;padding:7px 12px}em{color:var(--c);font:14px monospace;border:1px solid;border-radius:10px;padding:9px 12px}canvas{width:100%;height:min(34vw,49vh);display:block;cursor:grab;touch-action:none;min-height:280px}canvas:active{cursor:grabbing}h2{font-size:30px;margin:0 20px 6px;letter-spacing:-1px;font-weight:500}p{color:#b8bbc8;margin:0 20px 18px;line-height:1.45}footer{border-top:1px solid #ffffff15;background:#ffffff03}footer small{color:var(--c)}svg{width:85px;height:28px}body>p{text-align:center;margin:24px auto;font-size:13px}article.full{position:fixed;inset:0;z-index:4;border-radius:0;display:flex;flex-direction:column}article.full canvas{flex:1;min-height:0}body:has(.full){overflow:hidden}b span{color:#bfadff;margin-right:10px} @media(max-width:850px){main{grid-template-columns:1fr;gap:20px}canvas{height:85vw;max-height:450px}header{height:60px}header small{font-size:9px}section{margin:22px 0}}
+</style>
+<header><b><span>◈</span>SIMORIEL</b><small>DESIGN LAB　 /　 01 — 03</small></header>
+<section><h1>Simulation in motion</h1><button id="pause">II Pause</button></section>
+<main></main><p>Drag to rotate　 ·　 ↗ Expand a scene　 ·　 Esc to return　 ·　 Illustrative data</p>
+<script>
+const {PI,sin,cos,sqrt}=Math,T=2*PI,main=document.querySelector('main')
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,previous=0,draw=[]
+function toggle(){pause.textContent=paused?'▶ Play':'II Pause'}
+toggle();pause.onclick=()=>{paused=!paused;toggle()}
+document.onkeydown=e=>{if(e.key==='Escape')document.querySelector('.full button')?.click()}
+let seed=17;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+;[['Helix','Decision paths around an AI core','AGENT ACCURACY','93%','#c5a5ff','#342058'],['Citadel','A virtual company with active departments','TASKS ROUTED','1,248','#8bfac3','#103b33'],['Atlas','Service traffic across a global network','MEAN LATENCY','82 ms','#89d6ff','#0a315b']].forEach(([title,desc,label,value,col,bg],i)=>{
+let card=document.createElement('article');main.append(card)
+card.style.cssText='--c:'+col+';--bg:'+bg
+card.innerHTML=`<nav><em>${'ABC'[i]}</em><button aria-label="Expand ${title}">↗</button></nav><canvas></canvas><h2>${title}</h2><p>${desc}</p><footer><div><small>${label}</small><h2 style="margin:3px 0 0;font-size:23px">${value}</h2></div><svg viewBox="0 0 90 30"><polyline fill="none" stroke="${col}" stroke-width="1.5" points="0,26 7,16 13,19 20,11 28,17 35,14 41,19 52,7 58,11 66,5 72,10 80,8 90,2"/></svg></footer>`
+let canvas=card.querySelector('canvas'),ctx=canvas.getContext('2d'),btn=card.querySelector('button'),yaw=0,pitch=0,last
+btn.onclick=()=>{btn.textContent=card.classList.toggle('full')?'×':'↗';btn.ariaLabel=btn.textContent==='×'?'Close':'Expand '+title}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]}
+canvas.onpointermove=e=>{if(!canvas.hasPointerCapture(e.pointerId))return;yaw+=(e.clientX-last[0])*.012;pitch=Math.min(.65,Math.max(-.45,pitch+(e.clientY-last[1])*.01));last=[e.clientX,e.clientY]}
+let stars=Array.from({length:170},()=>[rand()*480-240,rand()*420-210,rand()])
+let buildings=[]
+for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)if(x&&z||!x&&!z)buildings.push([x*32,z*32,x||z?10+rand()*70:132])
+let points=Array.from({length:2300},(_,j)=>{let y=1-2*j/2300,r=sqrt(1-y*y),a=j*2.39996;return [r*cos(a),y,r*sin(a)]})
+function dot([x,y],radius,color,alpha=1){ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,radius,0,T);ctx.fill()}
+function glow(p,r,c){let g=ctx.createRadialGradient(...p.slice(0,2),0,...p.slice(0,2),r);g.addColorStop(0,c);g.addColorStop(1,c.slice(0,7)+'00');dot(p,r,g)}
+function line(arr,c,w=.7,a=1,fill){ctx.globalAlpha=a;ctx.beginPath();arr.forEach(([x,y])=>ctx.lineTo(x,y));if(fill){ctx.fillStyle=fill;ctx.closePath();ctx.fill()}ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+draw.push(time=>{
+let w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2)
+if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=w*d;canvas.height=h*d}
+let s=Math.min(w,h)*d/410
+ctx.setTransform(s,0,0,s,w*d/2,h*d*.53);ctx.clearRect(-3000,-3000,6000,6000)
+let a=time*.17+yaw+.68,b=pitch+(i===1?.55:.32),C=cos(a),S=sin(a),D=cos(b),E=sin(b)
+function P(x,y,z){let u=z*C+x*S;return [x*C-z*S,y*D+u*E,u*D-y*E]}
+for(let [x,y,l] of stars)dot([x,y],l+.2,col,.18+l*.35)
+ctx.globalCompositeOperation='lighter'
+if(i===0){
+glow([0,0],147,'#6822e465')
+for(let k=0;k<48;k++){
+ let f=k*T/48,path=[]
+ for(let j=0;j<=180;j++){
+ let u=j*T/180,v=f+u*3+time*.65,r=104+34*cos(v)+10*sin(3*u+time)
+ path.push(P(r*cos(u),36*sin(v)+50*cos(2*u+time*.4),r*sin(u)))}
+ line(path,k<25?'#9154ff':'#ff80e8',.85,.19+.1*cos(f))
+ let p=path[Math.floor((time*23+k*31)%180)];dot(p,1.25,'#fff4ff');if(k%4===0)glow(p,10,'#bd80ff99')
+}
+for(let [x,y,z] of points.slice(0,2300)){let p=P(x*38,y*38,z*38);dot(p,.85,'#ca91ff',.4+p[2]/105)}
+glow([0,0],42,'#bc78ff88')
+}else if(i===1){
+ctx.globalCompositeOperation='source-over'
+let Q=(x,y,z)=>P(x,y+36,z)
+for(let j=-8;j<=8;j++)for(let m of [0,1])line([-135,135].map(u=>m?Q(j*16,0,u):Q(u,0,j*16)),col,.55,.25)
+for(let m of [-1,1])for(let l of [0,1]){let p=u=>l?Q(0,-2,u):Q(u,-2,0);line([p(0),p(m*125)],col,1.4);let q=p(m*(time*38%125));glow(q,14,'#45ffac');dot(q,2,'white')}
+buildings.sort(([x,z],[X,Z])=>S*(x-X)+C*(z-Z))
+for(let [x,z,H] of buildings){
+ let h=H+3*sin(time*2+x+z),corners=[[-11,-11],[11,-11],[11,11],[-11,11]],top=corners.map(([u,v])=>Q(x+u,-h,z+v))
+ for(let j=0;j<4;j++){let k=(j+1)%4,A=top[j],B=top[k];if(A[0]<B[0])continue
+ let foot=p=>[p[0],p[1]+h*D]
+ line([A,B,foot(B),foot(A)],'#4aaf92',.65,1,j%2?'#153f3d':'#092323')
+ for(let y=5;y<h-2;y+=5)line([[A[0],A[1]+y*D],[B[0],B[1]+y*D]],col,1,.28+.24*cos(y+x+time))
+ }
+ line(top,col,.9,1,H>65?'#50bd92':'#256454')
+ if(H>65){let p=Q(x,-h,z);glow(p,20,'#66ffb977');dot(p,2,'#fff');line([p,Q(x,-h-22,z)],col,.7)}
+}
+}else{
+let R=122
+glow([0,0],177,'#1269fccc')
+for(let [x,y,z] of points){let p=P(x*R,y*R,z*R);dot(p,1.2,col,p[2]>0?.75:.09)}
+for(let j=0;j<9;j++){let path=[];for(let k=0;k<=100;k++){let u=k*T/100,v=j*PI/9;path.push(P(R*cos(u)*sin(v),R*sin(u),R*cos(u)*cos(v)))}line(path,col,.55,.22)}
+ctx.globalAlpha=.85;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(0,0,R,0,T);ctx.stroke()
+for(let j=0;j<17;j++){let path=[],u=j*2.4
+ for(let k=0;k<=60;k++){let f=k/60,v=u+1.52*f,r=R+sin(PI*f)*(25+j%4*9),lat=.84*sin(u*3+f*3);path.push(P(r*cos(v)*cos(lat),r*sin(lat),r*sin(v)*cos(lat)))}
+ let p=path[Math.floor((time*19+j*11)%60)]
+ line(path,j%4?col:'#ffad65',1,p[2]>0?.8:.18);glow(p,13,'#52baff');dot(p,2.2,'#fff');dot(path[0],2.7,'#ffcd88')
+}
+}
+ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
+})
+})
+window.render=t=>draw.forEach(f=>f(t))
+function loop(now){if(!paused)t+=Math.min(70,now-previous)/1000;previous=now;render(t);requestAnimationFrame(loop)}
+if(location.search==='?still')render(1);else requestAnimationFrame(loop)
+</script>

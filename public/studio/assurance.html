@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIMORIEL • Evaluations</title>
+<link rel="stylesheet" href="studio.css"><style>
+#actions:not([hidden]){display:block} #actions .scroll{width:100%}#actions pre{max-height:300px;overflow:auto}
+header{flex-wrap:wrap}main{max-width:1280px;margin:auto;padding:3vw}section{margin:18px 0}h1{margin:10px 0} .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+.fields label{margin:6px 0}article{margin-bottom:16px}select,input,textarea{width:100%;min-width:0}input[type=checkbox]{width:auto}#models label{display:inline-flex;gap:6px;margin-right:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:10px;border-bottom:1px solid #cbd9e3}th{color:#005caf} .scroll{overflow:auto;max-height:450px}
+#msg{position:sticky;top:0;background:#e8efef;color:#005caf;z-index:1}#msg:not(:empty){padding:10px}
+#intro{background:linear-gradient(110deg,#f8fcfc,#b4eae7)}.bad{color:#a13927}details{padding:14px}summary{cursor:pointer}button{margin:5px}nav{flex-wrap:wrap}select{width:100%}body{overflow-wrap:anywhere}
+@media print{header,nav,#setup,#msg,button,#library,#monitor,select{display:none}.scroll{max-height:none;overflow:visible}}
+#overviewMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
+#overviewMetrics div{padding:16px;background:#e5f2f6;border-radius:14px}
+#overviewMetrics strong{display:block;color:#005caf;font-size:24px}
+#overviewMetrics .issue{background:#fbeee4}#overviewMetrics .issue strong{color:#923817}
+#delta:not(:empty){padding:12px;margin-top:12px;background:#ddf4f2;border-left:4px solid #007877}
+#selected:empty{display:none}
+#selected{background:#eaf3f7;padding:16px;border-radius:12px}
+#trace button{padding:6px 10px}#trace th{position:sticky;top:0;background:#f8fcfc}
+</style>
+<header><a href="/">◈ SIMORIEL</a><small>SIMORIEL 2.0 / STUDIO</small><span id="user"></span><a href="sandbox.html">Sandbox</a><a href="index.html">Workflow</a><a href="/command.html">Command Center</a></header>
+<main><article id="intro"><small>LOCAL INFERENCE　 /　 SIMULATED ACTIONS</small><h1>Model Arena</h1><p>Run identical cases, inspect disagreements and retest changes before deployment.</p>
+<nav><a href="#setup">Benchmark</a><a href="#report">Reports</a><a href="#library">Knowledge</a><a href="#monitor">Monitoring</a><button id="team" hidden>Switch workspace</button></nav></article>
+<div role="status" id="msg"></div>
+<article id="setup"><small>01　/　BENCHMARK</small><h2>Compare agents</h2>
+<div class="fields"><label>Environment<select id="world"></select></label><label>Cases<input id="size" type=number value=100 min=1 max=1000></label><label>Seed<input id="seed" type=number value=42></label><label>Value limit<input id="limit" type=number value=100></label><label>Timeout %<input id="failure" type=number value=5></label><label>Reviewer<select id="reviewer"></select></label></div>
+<div class="fields"><label>Decision workflow<select id="strategy"><option value="specialists">Specialists · plan, propose, audit</option><option value="classic">Classic · independent votes</option></select></label>
+<label>Case source<select id="source"><option value="generated">Random simulation</option><option value="development">Factory · development</option><option value="holdout">Factory · holdout</option><option value="reviewed">Reviewed examples</option><option value="policy">Retail policy exceptions · 8</option><option value="refund">Four refund checks</option><option value="file">JSON import</option></select></label></div>
+<details id="factory"><summary>Dataset Factory · 10,000 synthetic examples</summary><p>Each environment contains 1,000 development and 250 holdout cases with template-based labels. The split separates examples, but shares policy patterns. Reserve holdout cases for final checks. Compare agents on the first N cases of the selected split.</p>
+<button id="inspectSet">Preview selected split</button> <button id="exportSet">Download case inputs</button><div id="factoryTable" class="scroll"></div></details>
+<b>Candidate agents</b><div id="models"></div><p id="budget"></p>
+<details><summary>Policy desk · optional restrictions</summary><p>Policy desk applies the Rules checks and holds requests containing any phrase listed below. This is a deterministic agent. Try the Retail policy exceptions sample with Rules and Policy desk selected. Compare false positives from negated phrases.</p>
+<label>Additional hold phrases, separated by commas<input id="restrictions" placeholder="final sale, gift card, missing receipt" maxlength="970"></label></details><p id="availability"></p>
+<label><input type=checkbox checked id="memory"> Retrieve relevant policy and reviewed feedback for local models</label>
+<details><summary>Import custom cases</summary><p>Selecting a JSON array switches the source to JSON import. Only use sanitized data. Optional eligible labels score decisions independently of the permission guard. Retail example below.</p><pre>[{"state":"delivered","value":80,"eligible":true,"fault":false,"duplicate":false,"message":"Refund please"}]</pre><input id="file" type=file accept=".json"></details>
+<button class="primary" id="start">Run comparison</button><button id="stress">Stress test · 1,000 cases</button><button id="rerun" hidden>Retest saved cases</button>
+<p>Retest uses the displayed report’s original cases and limits with the candidates, reviewer and policy settings selected above. Saved reports stay unchanged.</p></article>
+<article id="report"><small>02　/　READINESS</small><h2>Decision report</h2><select id="history" aria-label="Run history"></select>
+<div id="references"></div><div id="summary"></div><p>Accuracy measures proposals. Pass rate requires a correct decision and successful execution. A preliminary pass requires both classes, 100+ cases, at least 95% valid requests proposed, 95% passing, zero unsafe proposals and zero inference errors. This does not certify production safety.</p>
+<div id="delta"></div><div id="overviewMetrics"></div><div id="scores" class="scroll"></div><section id="actions" hidden><button id="download">Export JSON</button><button onclick="print()">Print report</button><label>Inspect agent<select id="who"></select></label><details><summary>Save this result as a comparison baseline</summary><p>Pin the selected agent and its inputs for future regression tests. This does not deploy a model.</p>
+<input id="rationale" aria-label="Review comment" placeholder="Why use this reference?" maxlength="500"><button id="pin">Save reference</button></details>
+<label><input id="exceptions" type=checkbox> Only exceptions</label><div id="trace" class="scroll"></div><pre id="selected"></pre>
+<div id="correction" hidden><h3>Review this decision</h3><p>Your label creates a new reviewed example and a feedback note. It does not alter the original score or grant permissions.</p>
+<label>Correct decision<select id="decision"><option value="">Choose a label</option><option value="true">Approve</option><option value="false">Hold</option></select></label><textarea id="why" placeholder="Which policy supports your assessment?" maxlength="600"></textarea><button id="approve" class="primary">Save reviewed example</button></div></section></article>
+<article id="library"><small>03　/　KNOWLEDGE</small><h2>Semantic memory</h2><p>Uses the selected environment above. Matching text excerpts from the latest 100 entries inform future model decisions. Rules stay fixed. Avoid secrets and personal data.</p>
+<div class="fields"><label>Type<select id="kind"><option value="policy">Policy</option><option value="feedback">Reviewed feedback</option></select></label><label>Title<input id="title" maxlength=90 placeholder="Refund eligibility"></label><label>Text, Markdown or PDF<input id="doc" type=file accept=".txt,.md,.pdf"></label></div>
+<textarea id="note" rows=4 maxlength=30000 placeholder="Paste a policy, or inspect a case above and add your correction."></textarea>
+<button id="add" class="primary">Save to workspace</button><label>Find related guidance<input id="query" placeholder="Can I get my money back for a broken product?"></label><button id="search">Search memory</button><div id="matches"></div><div id="notes"></div></article>
+<article id="monitor"><small>04　/　MONITORING</small><h2>Service health</h2><p>Refreshes every 15 seconds. Latest 50 events per service within 500 total. Alerts for unsafe events, failures above 5%, a rise of 3 percentage points across full windows, or p95 above 2 seconds.</p><div id="health" class="scroll"></div>
+<details><summary>Connect a service</summary><p>Send anonymized outcomes to this workspace using its authenticated session. See the integration guide for a local client.</p><pre id="endpoint"></pre><a id="metrics">Prometheus metrics ↗</a></details></article></main>
+<script type=module src="assurance.js"></script></html>
