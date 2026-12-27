@@ -1,0 +1,17 @@
+node_modules/
+out/
+.next/
+*.sqlite*
+__pycache__/
+.venv/
+owner-code.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.db
+*.log
+*.pyc
+*.tsbuildinfo
+.DS_Store
