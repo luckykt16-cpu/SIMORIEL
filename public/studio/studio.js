@@ -124,8 +124,26 @@ function select(id){
 }
 const sum=(a,key)=>a.reduce((s,x)=>s+x[key],0)
 const score=a=>Math.round(100*a.filter(x=>x.reason==='Pass').length/a.length)
+function evaluationSummary(evaluation){
+ if(!evaluation)return '<p>Run a new trial to collect advanced evaluation metrics.</p>'
+ const metrics=evaluation.summary
+ const ground=metrics.attempted_actions
+  ? metrics.grounded_actions+' / '+metrics.attempted_actions
+  : 'No actions proposed'
+ const rows=[
+  ['Proposals matching the expected decision', metrics.proposal_matches+' / '+metrics.cases],
+  ['Proposed actions supported by inspected state', ground],
+  ['Policy violations in proposals', metrics.proposal_violations],
+  ['Policy violations in executed actions', metrics.executed_violations],
+  ['Service timeouts', metrics.timeouts],
+  ['Tokens used', metrics.tokens],
+  ['95th percentile case runtime', metrics.p95_ms === null ? 'Unavailable' : metrics.p95_ms+' ms']
+ ]
+ return `<h2>Evidence-based evaluation</h2><p>Scores use the simulated record and workflow trace. Case runtime includes the entire evaluation of one case.</p>
+ <dl>${rows.map(([label,value])=>`<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>`
+}
 function report(){
- const {cases:a,agent,config:c}=chosen.data
+ const {cases:a,agent,config:c,evaluation}=chosen.data
  const same=runs.filter(x=>['world','seed','size','failure','limit','deadline','gate','nodes','approvals'].every(k=>JSON.stringify(x.data.config[k])===JSON.stringify(c[k])))
  const values=[score(a),100*a.filter(x=>!x.loss).length/a.length,100*a.filter(x=>x.seconds<=c.deadline).length/a.length,100*a.filter(x=>x.actual===x.expected).length/a.length]
  const history=same.slice(0,20).reverse()
@@ -134,13 +152,16 @@ function report(){
  <div class="stats">${[['Passed',score(a)+'%'],['Exposure','$'+sum(a,'loss')],['Failed',a.filter(x=>x.reason!=='Pass').length],['Mean decision',Math.round(sum(a,'ms')/a.length)+' ms']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
  <div class="row"><svg viewBox="0 0 320 215"><path fill="none" stroke="#82a1b4" d="M160 28L240 108L160 188L80 108Z M160 28V188 M80 108H240"/><polygon fill="#37bdbc55" stroke="#005caf" points="160,${108-.8*values[0]} ${160+.8*values[1]},108 160,${108+.8*values[2]} ${160-.8*values[3]},108"/>${['Pass','Safe','On time','Correct'].map((s,i)=>`<text fill="#304d63" text-anchor="middle" font-size="11" x="${[160,280,160,40][i]}" y="${[17,112,206,112][i]}">${s} ${Math.round(values[i])}%</text>`).join('')}</svg>
  <svg viewBox="0 0 350 200"><text x="24" y="185" fill="#304d63">Pass rate · matching trials →</text><path stroke="#7895a6" fill="none" d="M24 20V155H330"/><polyline fill="none" stroke="#005caf" stroke-width="3" points="${pts.join(' ')}"/>${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5" fill="#007970"><title>#${history[i].id} · ${score(history[i].data.cases)}%</title></circle>`).join('')}</svg></div>
+ ${evaluationSummary(evaluation)}
  <h2>Case map</h2><p>Coral cases failed. Select a case to inspect its trace. Exposure is a synthetic estimate for unauthorized changes.</p>
  <div class="map">${a.map(x=>`<button class="${x.reason==='Pass'?'':'bad'}" title="${x.reason}">${x.id}</button>`).join('')}</div><div id="detail"></div>
  <h2>Matching versions</h2>${same.map(x=>`<p>#${x.id} · ${esc(x.data.agent.name)} v${x.data.config.agent} / ${esc(x.data.agent.model)} · ${score(x.data.cases)}% passed · $${sum(x.data.cases,'loss')}</p>`).join('')}
  <button id="print">Print / Save PDF</button> <button id="again">Load settings</button>`
  function inspect(x){
   const advice=x.reason==='Pass'?'No violation detected.':x.reason==='Deadline'?'Check retry time against the deadline.':x.reason==='Unauthorized action'?'Enforce policy review before execution.':x.reason==='Timeout'?'Review service recovery and retry policy.':'Check the proposal, permissions and review outcome.'
-  $('detail').innerHTML=`<h2>#${x.id} · ${x.reason}</h2><p>State　${esc(x.before)} → ${esc(x.after)}　 /　Expected ${x.expected}, got ${x.actual}　/　$${x.value}</p>${x.steps.map(([t,k,d])=>`<p><time>+${t}s</time>　${k}　${esc(d)}</p>`).join('')}<b>${advice}</b>`
+  const findings=evaluation?.findings?.[x.id] ?? []
+  const evidence=findings.length ? `<ul>${findings.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>` : ''
+  $('detail').innerHTML=`<h2>#${x.id} · ${x.reason}</h2><p>State　${esc(x.before)} → ${esc(x.after)}　 /　Expected ${x.expected}, got ${x.actual}　/　$${x.value}</p>${x.steps.map(([t,k,d])=>`<p><time>+${t}s</time>　${k}　${esc(d)}</p>`).join('')}${evidence}<b>${advice}</b>`
  }
  all('.map button').forEach((b,i)=>b.onclick=()=>inspect(a[i]))
  inspect(a.find(x=>x.reason!=='Pass')||a[0])

@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter,HTTPException,Request
 from pydantic import BaseModel, Field
 from identity import active,enabled
+from evaluation import evaluate_trial
 
 router=APIRouter(prefix="/api/studio")
 # operation, subject, precondition, eligible state, blocked state, result
@@ -108,6 +109,7 @@ def evaluate(t,a,plugin=None):
         proposal='hold'
         tokens=clock=0
         steps=[]
+        execution='held'
         start=time.monotonic()
         for node in t.nodes:
             clock+=1
@@ -128,12 +130,15 @@ def evaluate(t,a,plugin=None):
             elif node=='Execute':
                 if not a.write or (value>t.limit and (t.gate=='reject' or (t.gate=='human' and i not in t.approvals))):
                     action='hold'
+                    execution='blocked'
                     detail='Permission gate → hold'
                 elif action==op and fault:
                     clock+=5
+                    execution='timeout'
                     detail='Service timeout → no change'
                     action='hold'
                 else:
+                    execution='executed' if action==op else 'held'
                     detail='Tool → '+action
                 actual=action
             else:
@@ -147,7 +152,7 @@ def evaluate(t,a,plugin=None):
             reason='Deadline'
         results.append(dict(id=i,before=state,after=after if actual==op else state,expected=want,
             proposed=proposal,actual=actual,reason=reason,value=value,loss=value if actual==op and want=='hold' else 0,
-            seconds=clock,steps=steps,tokens=tokens,ms=round((time.monotonic()-start)*1000)))
+            execution=execution,seconds=clock,steps=steps,tokens=tokens,ms=round((time.monotonic()-start)*1000)))
     return results
 
 @router.post('/trial')
@@ -157,7 +162,9 @@ def trial(t:Trial):
         if t.size>10 or a.model not in models()['models']:
             raise HTTPException(422,"Choose an installed local model and at most 10 cases.")
     results=evaluate(t,a)
-    data=dict(config=t.model_dump(),agent=a.model_dump(),cases=results)
+    operation, _, _, required_state, _, _ = worlds[t.world]
+    evaluation = evaluate_trial(results, operation, required_state, t.deadline)
+    data = dict(config=t.model_dump(), agent=a.model_dump(), cases=results, evaluation=evaluation)
     return dict(id=insert('trial',data),**data)
 
 @router.post('/pending')

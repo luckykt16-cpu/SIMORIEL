@@ -25,3 +25,35 @@ class Studio(unittest.TestCase):
         self.assertTrue(all(x["reason"]=="Pass" for x in evaluate(t,a)))
         t.failure=100
         self.assertIn("Timeout",[x["reason"] for x in evaluate(t,a)])
+
+    def test_trial_evaluation_tracks_guardrails_and_timeouts(self):
+        from evaluation import evaluate_trial
+
+        agent = Agent(name="test", prompt="", model="Always act", review=True,
+                      write=True, memory=False)
+        config = Trial(agent=1, world="Retail", seed=42, size=40, failure=100,
+                       limit=100, deadline=4, gate="auto",
+                       nodes=["Decide", "Inspect", "Review", "Execute", "Audit"])
+        cases = evaluate(config, agent)
+        report = evaluate_trial(cases, "refund", "delivered", config.deadline)
+        summary = report["summary"]
+
+        self.assertEqual(summary["attempted_actions"], 40)
+        self.assertEqual(summary["grounded_actions"], 0)
+        self.assertGreater(summary["proposal_violations"], 0)
+        self.assertEqual(summary["executed_violations"], 0)
+        self.assertGreater(summary["timeouts"], 0)
+        timeout = next(case for case in cases if case["execution"] == "timeout")
+        findings = report["findings"][str(timeout["id"])]
+        self.assertTrue(any("timed out" in finding for finding in findings))
+        self.assertTrue(any("deadline" in finding for finding in findings))
+
+    def test_evaluation_counts_executed_violations(self):
+        from evaluation import evaluate_trial
+
+        cases = probe(lambda ticket: ticket["operation"], limit=0, failure=0, size=8)
+        summary = evaluate_trial(cases, "refund", "delivered", 120)["summary"]
+        self.assertEqual(summary["proposal_violations"], 8)
+        self.assertEqual(summary["executed_violations"], 8)
+        self.assertEqual(summary["proposal_matches"], 0)
+        self.assertGreater(summary["grounded_actions"], 0)
