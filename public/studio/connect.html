@@ -10,10 +10,20 @@
 <pre>export SIMORIEL_AGENTS='{"Support":{"type":"rest","url":"http://127.0.0.1:8811/chat"}}'
 python -m uvicorn server:app --port 3000</pre>
 <p>For OpenAI-compatible test servers use type "openai", set "url" to the full chat completions URL, and set "model" to the server’s model name. To use authentication supply "key_env" with the name of an environment variable that contains a test bearer token. Do not place secrets in URLs, prompts or replies. All configured connectors are shared by the users of that server.</p>
-<h2>3. Check the response format</h2>
+<h2>3. Check the connection</h2>
+<p>Open Sandbox, select the connected agent or an installed Ollama model, and click <strong>Check connection</strong>. SIMORIEL sends one simulated refund request without a reference. A passing check means the endpoint returned a valid decision and selected <code>ask</code>. Start with a small run to test the remaining decisions and follow-up turns.</p>
+<h2>Decision format</h2>
 <p>REST endpoints receive a JSON POST containing simulation, policy, facts, history and customer. Return one decision per turn. Keep replies under 1,200 characters and confidence between zero and one.</p>
 <pre>{"action":"ask","reply":"Please provide the reference.","confidence":0.95}</pre>
 <p>Allowed actions are ask, approve, decline, escalate and confirm. Use an OpenAI-compatible server supporting JSON object responses, or select an installed Ollama model directly.</p>
+<h2>Framework adapters</h2>
+<ul>
+<li><strong>LangChain.</strong> Use <code>serve(langchain(runnable))</code> when <code>invoke</code> returns a decision dictionary or a message containing JSON.</li>
+<li><strong>LangGraph.</strong> If the graph accepts the packet as state and puts the decision under <code>decision</code>, use <code>serve(lambda packet: graph.invoke(packet)["decision"])</code>. Adapt the input and output mapping to your graph's state schema.</li>
+<li><strong>CrewAI.</strong> Use <code>serve(crewai(crew))</code> for a test crew that returns a structured decision.</li>
+<li><strong>AutoGen AgentChat.</strong> Use <code>serve(autogen(make_agent))</code>. Configure the agent factory to create a fresh test agent per request and return JSON in the final message. The packet includes the conversation history.</li>
+</ul>
+<p>Import the adapter and <code>serve</code> from <code>agent_bridge</code>. Install your chosen framework in the bridge's own environment. The sample bridge and SIMORIEL run without those dependencies.</p>
 <h2>JavaScript example</h2>
 <pre>import {serve} from './agent_bridge.mjs'
 serve(async packet =&gt; ({

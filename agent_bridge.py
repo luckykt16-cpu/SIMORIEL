@@ -1,5 +1,6 @@
 """Loopback-only Python test adapter. Bind a callable using serve(your_agent)."""
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+import asyncio
 import json
 
 def make_server(agent,port=8811):
@@ -46,5 +47,18 @@ def crewai(crew):
         result=crew.kickoff(inputs=packet)
         return result.json_dict or json.loads(result.raw)
     return run
+
+def autogen(agent_factory):
+    """Adapt an AgentChat agent whose final message is a JSON decision."""
+    async def decide(packet):
+        agent = agent_factory()
+        result = await agent.run(task=json.dumps(packet, ensure_ascii=False))
+        return json.loads(result.messages[-1].content)
+
+    def run(packet):
+        return asyncio.run(decide(packet))
+
+    return run
+
 
 if __name__=='__main__':serve(sample)

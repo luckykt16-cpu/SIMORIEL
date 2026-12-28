@@ -12,13 +12,38 @@ function el(tag,text,style=''){
  const n=document.createElement(tag);n.textContent=text;n.className=style;return n
 }
 function options(id,values){$(id).replaceChildren(...values.map(x=>Array.isArray(x)?new Option(x[1],x[0]):new Option(x,x)))}
-let report,catalog
+let report,catalog,probeActive=false
 function agentHint(){
  const a=$('agent').value
  $('agentInfo').textContent=a==='Demo'?'Deliberately flawed local agent. No API required.':a==='Reference'?'Deterministic policy checks. No language model.':a.startsWith('Ollama')?'Local inference can take several minutes per turn. Maximum four conversations.':'Configured test endpoint. Up to 50 conversations. Each sends three requests.'
+ $('probe').disabled=probeActive||!a||a==='Demo'||a==='Reference'
+ $('probeStatus').textContent=''
  if(a.startsWith('Ollama')&&+$('count').value>4)$('count').value=1
 }
 $('agent').onchange=agentHint
+$('probe').onclick=async()=>{
+ const agent=$('agent').value
+ probeActive=true
+ $('probe').disabled=true
+ $('probeStatus').textContent='Sending one synthetic refund request without a reference…'
+ try{
+  const result=await api('/probe',{agent})
+  if($('agent').value!==agent)return
+  const messages={
+   passed:'Connection passed in '+result.ms+' ms. The agent asked for the missing reference.',
+   unexpected_action:'The response format is valid. Expected ask and got '+result.action+'.',
+   unavailable:'Could not reach the agent or the endpoint rejected the request. Check the service, credentials, and timeout.',
+   invalid_response:'The response did not match the decision schema. Check action, reply, and confidence.',
+   configuration_error:'The server is missing the environment variable for the connector token.'
+  }
+  $('probeStatus').textContent=messages[result.status]||'Connection check failed.'
+ }catch(error){
+  if($('agent').value===agent)$('probeStatus').textContent=error.message
+ }finally{
+  probeActive=false
+  $('probe').disabled=['Demo','Reference',''].includes($('agent').value)
+ }
+}
 async function refresh(first=false){
  catalog=await api()
  if(first){

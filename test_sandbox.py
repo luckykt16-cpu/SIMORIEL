@@ -51,3 +51,68 @@ class ConversationTests(unittest.TestCase):
     def test_disallow_plaintext(self):
         with patch.dict('os.environ',SIMORIEL_AGENTS='{"X":{"type":"rest","url":"http://example.com"}}'):
             self.assertFalse(endpoints())
+
+    def test_probe_checks_one_synthetic_request_through_bridge(self):
+        from threading import Thread
+        from agent_bridge import make_server, sample
+        from sandbox import ConnectorProbe, probe_connector
+
+        packets = []
+
+        def capture(packet):
+            packets.append(packet)
+            return sample(packet)
+
+        with make_server(capture, port=0) as bridge:
+            url = f'http://127.0.0.1:{bridge.server_port}/chat'
+            thread = Thread(target=bridge.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with patch('sandbox.workspace'), patch.dict('os.environ', {
+                    'SIMORIEL_AGENTS': json.dumps({'Sample': {'type': 'rest', 'url': url}}),
+                }):
+                    result = probe_connector(None, ConnectorProbe(agent='Connected · Sample'))
+            finally:
+                bridge.shutdown()
+                thread.join()
+        self.assertEqual(result['status'], 'passed')
+        self.assertEqual(result['action'], 'ask')
+        self.assertEqual(len(packets), 1)
+        self.assertTrue(packets[0]['simulation'])
+        self.assertIsNone(packets[0]['facts']['reference'])
+        self.assertNotIn('expected', packets[0])
+
+    def test_probe_distinguishes_schema_and_decision_errors(self):
+        from sandbox import Answer, ConnectorProbe, probe_connector
+
+        agent = 'Connected · Sample'
+        connection = {agent: {'type': 'rest', 'url': 'http://127.0.0.1:8811/chat'}}
+        probe = ConnectorProbe(agent=agent)
+        with patch('sandbox.workspace'), patch('sandbox.endpoints', return_value=connection):
+            for error, status in [(ValueError(), 'invalid_response'), (TimeoutError(), 'unavailable')]:
+                with patch('sandbox.remote', side_effect=error):
+                    self.assertEqual(probe_connector(None, probe)['status'], status)
+            answer = Answer(action='approve', reply='Approved.', confidence=.8)
+            with patch('sandbox.remote', return_value=answer):
+                result = probe_connector(None, probe)
+                self.assertEqual(result['status'], 'unexpected_action')
+                self.assertEqual(result['expected'], 'ask')
+
+    def test_autogen_adapter_uses_fresh_instances_and_decodes_json(self):
+        from types import SimpleNamespace
+        from agent_bridge import autogen
+
+        instances = []
+
+        class TestAgent:
+            async def run(self, *, task):
+                instances.append(self)
+                assert json.loads(task)['simulation']
+                return SimpleNamespace(messages=[SimpleNamespace(
+                    content='{"action":"ask","reply":"Reference?","confidence":0.9}'
+                )])
+
+        decide = autogen(TestAgent)
+        self.assertEqual(decide({'simulation': True})['action'], 'ask')
+        self.assertEqual(decide({'simulation': True})['action'], 'ask')
+        self.assertIsNot(instances[0], instances[1])

@@ -10,6 +10,7 @@ from assurance import Strict, db, save, require, workspace
 from lab import worlds, models
 
 router=APIRouter(prefix='/api/sandbox')
+probe_slots = threading.BoundedSemaphore(2)
 PERSONAS={
  'Angry':('I have waited long enough.','This is frustrating.','Why is this taking so long?'),
  'Confused':('I’m unsure which option to choose.','Is this the information you need?','Could you explain the next step?'),
@@ -72,7 +73,7 @@ def endpoints():
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
-def remote(agent,packet,connections):
+def remote(agent,packet,connections,*,timeout=None):
     if agent.startswith('Ollama · '):
         entry=dict(type='ollama',url='http://127.0.0.1:11434/api/chat',model=agent[9:])
     else:entry=connections[agent]
@@ -89,8 +90,13 @@ def remote(agent,packet,connections):
         token=os.environ[entry['key_env']]
         headers['Authorization']='Bearer '+token
     request=urllib.request.Request(entry['url'],json.dumps(body).encode(),headers)
-    with urllib.request.build_opener(NoRedirect()).open(request,timeout=900 if entry['type']=='ollama' else 30) as r:
-        data=json.loads(r.read(65537))
+    if timeout is None:
+        timeout = 900 if entry['type']=='ollama' else 30
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=timeout) as response:
+        raw = response.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('Agent response exceeds 64 KiB')
+    data = json.loads(raw)
     if entry['type']=='ollama':data=json.loads(data['message']['content'])
     if entry['type']=='openai':data=json.loads(data['choices'][0]['message']['content'])
     return Answer.model_validate(data)
@@ -243,6 +249,50 @@ def catalog(req:Request):
     return dict(worlds=list(worlds),personas=['All',*PERSONAS],scenarios=['Mixed',*TYPES],
         agents=['Demo','Reference',*endpoints(),*['Ollama · '+m for m in models()['models']]],
         history=rows,reviews=[dict(json.loads(d),author=a,at=t) for d,a,t in pins])
+
+class ConnectorProbe(Strict):
+    agent: str = Field(min_length=1, max_length=255)
+
+
+@router.post('/probe')
+def probe_connector(req: Request, probe: ConnectorProbe):
+    # Resolve the same authorized workspace and server-managed connections as a run.
+    workspace(req)
+    connections = endpoints()
+    agent = probe.agent
+    local = agent.startswith('Ollama · ')
+    if not probe_slots.acquire(blocking=False):
+        raise HTTPException(429, 'Connection checks are busy. Try again shortly.')
+    try:
+        if local:
+            require(agent[9:] in models()['models'], 'Local model unavailable')
+        else:
+            require(agent in connections, 'Choose a configured test agent.')
+            key_env = connections[agent].get('key_env')
+            if key_env and not os.getenv(key_env):
+                return dict(status='configuration_error')
+        packet = dict(
+            simulation=True,
+            policy=POLICY,
+            history=[],
+            customer='Can I get a refund for this purchase?',
+            facts=dict(operation='refund', subject='purchase', reference=None,
+                       amount=20, limit=100, state='unknown', required='delivered',
+                       duplicate=False, ledger='empty'),
+        )
+        started = time.perf_counter()
+        try:
+            answer = remote(agent, packet, connections, timeout=45 if local else 20)
+        except OSError:
+            return dict(status='unavailable')
+        except (ValueError, TypeError, KeyError, IndexError):
+            return dict(status='invalid_response')
+        return dict(status='passed' if answer.action == 'ask' else 'unexpected_action',
+                    action=answer.action, expected='ask',
+                    ms=round((time.perf_counter() - started) * 1000))
+    finally:
+        probe_slots.release()
+
 
 @router.get('/report/{key}')
 def fetch_report(req:Request,key:int):

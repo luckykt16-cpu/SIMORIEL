@@ -13,6 +13,8 @@
 <small>01　/　TEST SETUP</small>
 <label>Agent<select id="agent"></select></label>
 <p id="agentInfo"></p>
+<button type="button" id="probe" disabled>Check connection</button>
+<p id="probeStatus" role="status"></p>
 <label>Business environment<select id="world"></select></label>
 <label>Customer persona<select id="persona"></select></label>
 <label>Situation<select id="scenario"></select></label>
@@ -20,7 +22,7 @@
 <details><summary>Advanced settings</summary><label>Seed<input type="number" id="seed" value="42"></label><label>Minimum approval confidence<input id="confidence" type="number" min="0" max="1" step=".05" value=".7"></label>
 <label>Additional instructions for connected agents<textarea id="instructions" maxlength="600" rows="3"></textarea></label></details>
 <button class="primary" id="run">Run conversations　→</button>
-<details><summary>Connect your own agent</summary><p>Use a test endpoint with live tools disabled. REST and OpenAI-compatible adapters are configured on the server. Python, JavaScript, LangChain and CrewAI bridges are included in the source package.</p><a href="connect.html">Connection guide ↗</a></details>
+<details><summary>Connect your own agent</summary><p>Use a test endpoint with live tools disabled. REST and OpenAI-compatible adapters are configured on the server. The guide includes Python, JavaScript, LangChain, LangGraph, CrewAI and AutoGen examples.</p><a href="connect.html">Connection guide ↗</a></details>
 <p>Customer messages are simulated. Connected agents receive the conversation and synthetic facts. Test systems only.</p>
 </aside>
 <div class="results">
